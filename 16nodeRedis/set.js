@@ -27,3 +27,11 @@ const leaderboard = await client.zRangeWithScores("game_leaderboard", 0, -1, { R
 console.log("Game Leaderboard: ", leaderboard);
 
 await client.disconnect();
+
+// Sets (sAdd, sMembers): Prevents duplicate entries automatically. 
+//                        If a user clicks "Like" on a post 5 times, 
+//                        a Set ensures their ID is only stored once.
+
+// Sorted Sets (zAdd, zRangeWithScores): Solves the problem of sorting large amounts of data. 
+//                                       Instead of asking a relational database to sort 100,000 users every time 
+//                                       someone opens a leaderboard, Redis keeps the list pre-sorted in memory at all times.
