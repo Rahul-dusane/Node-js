@@ -10,7 +10,7 @@ const app = express();
 // Middleware :- In express.js the Middleware is the peace of code that executes 
 //              after the request reaches to the server but before the route 
 //              handler is called (like if client send the request to go at 
-//              /about route then efore going to there this middleware will executes) .
+//              about route then before going to there this middleware will executes) .
 
 // how to use the middleware :-
 
