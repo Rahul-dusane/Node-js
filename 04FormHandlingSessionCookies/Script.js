@@ -30,7 +30,7 @@ app.use(cookieParser()); // the cookieParser is the middleware used to read the 
 // 1. httponly :- 
 //      syntext:- res.cookie(cookie_name,cookie_value,{httpOnly:true});
 // -> this flage will prevent from showing/reading the cookies in the browser .
-// when to use :- This flag can be use be we want the cookies can readed by the 
+// when to use :- This flag can be use, when we want the cookies can readed by the 
 //                server on each request of browser , like for a session . 
 app.get("/",(req,res) => {
     res.cookie("age","24",{httpOnly:true});   
@@ -50,7 +50,7 @@ app.listen(3000);
 
 // -> When the json data comes from the browser to the server at that time that josn 
 //    data is in string format so we cannot access or maipulate that data , so this 
-//    express.json() middleware will parse the json data in javascript-onject so data 
+//    express.json() middleware will parse the json data in javascript-objects so data 
 //    can easly accessable .
 
 
@@ -62,6 +62,6 @@ app.listen(3000);
 // -> When the form data comes from the browser to the server at that time that  
 //    data is in string format but not in json , data is in url-decodeed format 
 //    so we cannot access or maipulate that data , so this 
-//    express.urlencoded() middleware will parse the url-decoded data in javascript-onject so data 
+//    express.urlencoded() middleware will parse the url-decoded data in javascript-objects so data 
 //    can easly accessable .
 
