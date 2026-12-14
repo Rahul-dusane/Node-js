@@ -1,8 +1,14 @@
 import express from "express";
 import cors from "cors";
 import userModel from "./userModel.js";
+import mongoose from "mongoose";
 
 const app = express();
+
+const PORT = process.env.PORT || 3000;
+
+const MONGO_URI =
+    process.env.MONGO_URI || "mongodb://localhost:27017/user";
 
 app.use(cors());
 app.use(express.json());
@@ -29,6 +35,7 @@ app.post("/create", async function(req,res){
 app.get("/read",async function(req,res){
     try{
         let readUser = await userModel.find();
+        console.log(readUser)
         res.send(readUser);
     }catch(err){
         res.status(500).json({error: err.message});
@@ -53,5 +60,19 @@ app.delete("/delete/:id",async function(req,res){
     }
 });
 
-app.listen(3000);
+async function startServer(){
+    try{
+        await mongoose.connect(MONGO_URI);
 
+        console.log("MongoDB Connected Successfully");
+
+        app.listen(PORT,"0.0.0.0",function(){
+            console.log(`server running on port ${PORT}`);
+        });
+    }catch(error){
+        console.error("MongoDB Connection Failed:", error.message);
+        process.exit(1);
+    }
+}
+
+startServer();
