@@ -6,11 +6,11 @@ Welcome to the **Node.js** master repository! This repo documents a step-by-step
 
 ## 🛠️ Tech Stack & Tools
 
-* **Runtime & Frameworks:** Node.js, Express.js, EJS
+* **Runtime & Frameworks:** Node.js, Express.js, EJS, React, Vite, Tailwind CSS
 * **Databases & ORMs:** MongoDB (Mongoose), MySQL, Drizzle ORM
 * **Caching & Queues:** Redis (Queues, Hashsets, Session Expiration)
 * **Security & Auth:** JWT, Bcrypt, Role-Based Access Control (RBAC), Cookies & Sessions
-* **DevOps & Containers:** Docker, Docker Compose
+* **DevOps & Containers:** Docker, Docker Compose, Multi-Container Networking
 
 ---
 
@@ -40,6 +40,17 @@ Welcome to the **Node.js** master repository! This repo documents a step-by-step
 * **`Drizzle_Admin_User_Auth`** – E-commerce backend featuring Admin/Seller roles & Drizzle ORM.
 * **`todo-list-app`** – Modern web application fully containerized with **Docker**.
 
+### 5. 🐳 Docker & Full-Stack Practice
+* **`NodePractice`** – Containerized Express & EJS notes practice app covering file-system (`fs`) operations, cookies, and `Dockerfile` setup.
+* **`MongoDBPractice`** – Containerized Express + Mongoose CRUD API connected to a MongoDB container over a Docker network.
+* **`FullStackPractice`** – Three-container full-stack CRUD app combining:
+  * **`Frontend/`** – React 19, Vite, Tailwind CSS, Axios, and React Context API (`UserContext`).
+  * **`Backend/`** – Express 5 + Mongoose REST API (`/create`, `/read`, `/update`, `/delete/:id`) wired to MongoDB over Docker networking.
+
+### 📚 Notes & Assets
+* **`Node Notes`** – OneNote study notebooks covering Node.js concepts.
+* **`files`** – Sample static/practice files used across exercises.
+
 ---
 
 ## 💻 Getting Started
@@ -50,11 +61,24 @@ Welcome to the **Node.js** master repository! This repo documents a step-by-step
    cd Node-js
    ```
 
-2. **Run any project:**
+2. **Run any single-folder project:**
    ```bash
    cd <folder-name>
    npm install
    npm start
+   ```
+
+3. **Run `FullStackPractice` (Backend + Frontend):**
+   ```bash
+   # Terminal 1 - Backend
+   cd FullStackPractice/Backend
+   npm install
+   npm run dev
+
+   # Terminal 2 - Frontend
+   cd FullStackPractice/Frontend
+   npm install
+   npm run dev
    ```
 
 ---
