@@ -44,4 +44,69 @@ async function startServer() {
     }
 }
 
+app.get("/product", async (req, res) => {
+    try {
+        const { category } = req.body;
+
+        //Each time data is been accessed by the DB only the cachekey will be generated based on the category .
+        const cacheKey = `product:category:${category || 'all'}`;
+
+        //Check that whether reqiured data exsist in the redis or not . 
+        const checkProducts = await redis.get(cacheKey);
+
+        //If data exsist in the redis then return the data .
+        if (checkProducts) {
+            return res.status(200).json({
+                source: "cache",
+                products: JSON.parse(checkProducts)
+            });
+        }
+
+        //Database query to find the data .
+        let query = `SELECT
+                p.id,
+                p.name,
+                p.price,
+                p.image,
+                p.description,
+                p.manufacturer,
+                c.name AS category
+            FROM products p
+            LEFT JOIN product_categories c
+                ON p.product_category_id = c.id`;
+        
+        const value = [];
+
+
+        if(category){
+            query += `WHERE LOWER(c.name) = LOWER($1)`;
+            value.push(category);
+        }
+
+        //Query will be exsicuted if the data is not in the redis .
+        const result = await pool.query(query,value);
+
+        //After query exsicution the data will stored into the redis cache .
+        await redis.set(
+            cacheKey,
+            JSON.stringify(result.rows), // Redis stores strings. PostgreSQL returns JavaScript objects in result.rows. We convert those objects into a string before storing them.
+            {EX:60}    // In 60s each data will get expire .
+        );
+
+        //Data wll be returned from the database .
+        res.status(200).json({
+            source:"Database",
+            products:result.rows
+        });
+        
+    } catch (error) {
+        //Print and return error .
+        console.log("Get Product Error: ", error);
+
+        res.status(500).json({
+            message: "Internal Server Error ."
+        });
+    }
+})
+
 startServer();
