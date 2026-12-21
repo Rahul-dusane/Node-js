@@ -44,9 +44,9 @@ async function startServer() {
     }
 }
 
-app.get("/product", async (req, res) => {
+app.get("/products", async (req, res) => {
     try {
-        const { category } = req.body;
+        const category = req.query.category || req.body?.category;
 
         //Each time data is been accessed by the DB only the cachekey will be generated based on the category .
         const cacheKey = `product:category:${category || 'all'}`;
@@ -79,7 +79,7 @@ app.get("/product", async (req, res) => {
 
 
         if(category){
-            query += `WHERE LOWER(c.name) = LOWER($1)`;
+            query += ` WHERE LOWER(c.name) = LOWER($1)`;
             value.push(category);
         }
 
@@ -107,6 +107,73 @@ app.get("/product", async (req, res) => {
             message: "Internal Server Error ."
         });
     }
-})
+});
+
+app.get("/products/:id", async(req,res) => {
+    try{
+        const uuid = req.params.id.toLowerCase();
+
+         
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+        
+        if (!uuidRegex.test(uuid)) {
+            return res.status(400).json({ message: "Invalid product ID format." });
+        }
+       
+        const cacheKey = `product:${uuid}`;
+
+        const cacheProducts = await redis.get(cacheKey);
+
+        if(cacheProducts){
+            return res.status(200).json({
+                source: "cache",
+                product: JSON.parse(cacheProducts)
+            });
+        }
+
+        let query =  `SELECT
+                p.id,
+                p.name,
+                p.price,
+                p.image,
+                p.description,
+                p.manufacturer,
+                c.name AS category
+            FROM products p
+            LEFT JOIN product_categories c
+                ON p.product_category_id = c.id
+                WHERE p.id = $1`;
+
+        const result = await pool.query(query, [uuid]);
+
+        if(result.rowCount === 0){
+            return res.status(404).json({
+                source:"Database",
+                message:"Product Not Found ."
+            });
+        }
+
+        const product = result.rows[0];
+
+        await redis.set(
+            cacheKey,
+            JSON.stringify(product),
+            {EX: 60}
+        );
+
+        res.status(200).json({
+            source:"Database",
+            product
+        });
+
+    }catch(error){
+        //Print and return error .
+        console.log("Get Product Error: ", error);
+
+        res.status(500).json({
+            message: "Internal Server Error ."
+        });
+    }
+});
 
 startServer();
