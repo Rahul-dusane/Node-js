@@ -1,5 +1,5 @@
 import express from "express"
-import pg from "pg";
+import pg, { Result } from "pg";
 import { createClient } from "redis";
 
 const app = express();
@@ -175,5 +175,93 @@ app.get("/products/:id", async(req,res) => {
         });
     }
 });
+
+app.put("/products/:id", async (req, res) => {
+    try{
+        const uuid = req.params.id.toLowerCase();
+
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/; 
+    
+        if(!uuidRegex.test(uuid)){
+            return res.status(400).json({
+                message:"Invalid Product Id Format ."
+            });
+        }
+
+        const allowedFields = [
+            "name",
+            "price",
+            "image",
+            "description",
+            "manufacturer",
+            "product_category_id"
+        ];
+
+        const update = [];
+        const value = [];
+
+        for(const field of allowedFields){
+            if(req.body?.[field] != undefined){
+                value.push(req.body[field]);
+                update.push(`${field} = $${value.length}`);
+            }
+        }
+
+        if(update.length === 0){
+            return res.status(400).json({
+                message: "No Valid Fields Provided For Update ."
+            });
+        }
+
+        value.push(uuid);
+
+        const query = `
+            UPDATE products
+            SET ${update.join(", ")}
+            WHERE id = $${value.length}
+            RETURNING *
+        `;
+
+        const result = await pool.query(query, value);
+
+        if(result.rowCount === 0){
+            return res.status(404).json({
+                message: "Product Not Found"
+            });
+        }
+
+        const updatedProduct = result.rows[0];
+
+        await redis.del(`product:${uuid}`);
+
+        let cursor = "0";
+        do{
+            const result = await redis.scan(cursor, {
+                MATCH: "product:category:*",
+                COUNT: 100
+            });
+
+            cursor = result.cursor;
+            
+            if(result.keys.length > 0){
+                await redis.del(result.keys);
+            }
+            
+        }while(cursor !== "0");
+
+        res.status(200).json({
+            message: "Product updated successfully.",
+            product: updatedProduct
+        });
+
+    }catch(error){
+        console.error("Update Product Error:", error);
+
+        res.status(500).json({
+            message: "Internal Server Error."
+        });
+    }
+});
+
 
 startServer();
