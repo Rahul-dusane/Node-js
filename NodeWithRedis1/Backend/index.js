@@ -1,6 +1,7 @@
 import express from "express"
-import pg, { Result } from "pg";
+import pg from "pg";
 import { createClient } from "redis";
+import { createCache } from "./cache.js";
 
 const app = express();
 const { Pool } = pg;
@@ -20,13 +21,19 @@ redis.on("error", (err) => {
     console.error("Redis Error: ", err);
 });
 
+const cache = createCache(redis);
+
 async function startServer() {
     try {
         await pool.query("SELECT 1");
         console.log("PostgreSQL Connected .");
 
-        await redis.connect();
-        console.log("Redis Connected .");
+        try {
+            await redis.connect();
+            console.log("Redis Connected .");
+        } catch (error) {
+            console.warn("Redis unavailable, running with PostgreSQL fallback:", error.message);
+        }
 
         app.get("/", (req, res) => {
             res.json({
@@ -52,7 +59,7 @@ app.get("/products", async (req, res) => {
         const cacheKey = `product:category:${category || 'all'}`;
 
         //Check that whether reqiured data exsist in the redis or not . 
-        const checkProducts = await redis.get(cacheKey);
+        const checkProducts = await cache.get(cacheKey);
 
         //If data exsist in the redis then return the data .
         if (checkProducts) {
@@ -74,31 +81,31 @@ app.get("/products", async (req, res) => {
             FROM products p
             LEFT JOIN product_categories c
                 ON p.product_category_id = c.id`;
-        
+
         const value = [];
 
 
-        if(category){
+        if (category) {
             query += ` WHERE LOWER(c.name) = LOWER($1)`;
             value.push(category);
         }
 
         //Query will be exsicuted if the data is not in the redis .
-        const result = await pool.query(query,value);
+        const result = await pool.query(query, value);
 
         //After query exsicution the data will stored into the redis cache .
-        await redis.set(
+        await cache.set(
             cacheKey,
             JSON.stringify(result.rows), // Redis stores strings. PostgreSQL returns JavaScript objects in result.rows. We convert those objects into a string before storing them.
-            {EX:60}    // In 60s each data will get expire .
+            60     // In 60s each data will get expire .
         );
 
         //Data wll be returned from the database .
         res.status(200).json({
-            source:"Database",
-            products:result.rows
+            source: "Database",
+            products: result.rows
         });
-        
+
     } catch (error) {
         //Print and return error .
         console.log("Get Product Error: ", error);
@@ -109,29 +116,29 @@ app.get("/products", async (req, res) => {
     }
 });
 
-app.get("/products/:id", async(req,res) => {
-    try{
+app.get("/products/:id", async (req, res) => {
+    try {
         const uuid = req.params.id.toLowerCase();
 
-         
+
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-        
+
         if (!uuidRegex.test(uuid)) {
             return res.status(400).json({ message: "Invalid product ID format." });
         }
-       
+
         const cacheKey = `product:${uuid}`;
 
-        const cacheProducts = await redis.get(cacheKey);
+        const cacheProducts = await cache.get(cacheKey);
 
-        if(cacheProducts){
+        if (cacheProducts) {
             return res.status(200).json({
                 source: "cache",
                 product: JSON.parse(cacheProducts)
             });
         }
 
-        let query =  `SELECT
+        let query = `SELECT
                 p.id,
                 p.name,
                 p.price,
@@ -146,27 +153,27 @@ app.get("/products/:id", async(req,res) => {
 
         const result = await pool.query(query, [uuid]);
 
-        if(result.rowCount === 0){
+        if (result.rowCount === 0) {
             return res.status(404).json({
-                source:"Database",
-                message:"Product Not Found ."
+                source: "Database",
+                message: "Product Not Found ."
             });
         }
 
         const product = result.rows[0];
 
-        await redis.set(
+        await cache.set(
             cacheKey,
             JSON.stringify(product),
-            {EX: 60}
+            60
         );
 
         res.status(200).json({
-            source:"Database",
+            source: "Database",
             product
         });
 
-    }catch(error){
+    } catch (error) {
         //Print and return error .
         console.log("Get Product Error: ", error);
 
@@ -177,14 +184,14 @@ app.get("/products/:id", async(req,res) => {
 });
 
 app.put("/products/:id", async (req, res) => {
-    try{
+    try {
         const uuid = req.params.id.toLowerCase();
 
-        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/; 
-    
-        if(!uuidRegex.test(uuid)){
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+        if (!uuidRegex.test(uuid)) {
             return res.status(400).json({
-                message:"Invalid Product Id Format ."
+                message: "Invalid Product Id Format ."
             });
         }
 
@@ -200,14 +207,14 @@ app.put("/products/:id", async (req, res) => {
         const update = [];
         const value = [];
 
-        for(const field of allowedFields){
-            if(req.body?.[field] != undefined){
+        for (const field of allowedFields) {
+            if (req.body?.[field] != undefined) {
                 value.push(req.body[field]);
                 update.push(`${field} = $${value.length}`);
             }
         }
 
-        if(update.length === 0){
+        if (update.length === 0) {
             return res.status(400).json({
                 message: "No Valid Fields Provided For Update ."
             });
@@ -224,7 +231,7 @@ app.put("/products/:id", async (req, res) => {
 
         const result = await pool.query(query, value);
 
-        if(result.rowCount === 0){
+        if (result.rowCount === 0) {
             return res.status(404).json({
                 message: "Product Not Found"
             });
@@ -232,29 +239,15 @@ app.put("/products/:id", async (req, res) => {
 
         const updatedProduct = result.rows[0];
 
-        await redis.del(`product:${uuid}`);
-
-        let cursor = "0";
-        do{
-            const result = await redis.scan(cursor, {
-                MATCH: "product:category:*",
-                COUNT: 100
-            });
-
-            cursor = result.cursor;
-            
-            if(result.keys.length > 0){
-                await redis.del(result.keys);
-            }
-            
-        }while(cursor !== "0");
+        await cache.del(`product:${uuid}`);
+        await cache.delByPattern("product:category:*");
 
         res.status(200).json({
             message: "Product updated successfully.",
             product: updatedProduct
         });
 
-    }catch(error){
+    } catch (error) {
         console.error("Update Product Error:", error);
 
         res.status(500).json({
