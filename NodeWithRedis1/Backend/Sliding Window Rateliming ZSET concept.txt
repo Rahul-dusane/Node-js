@@ -1,0 +1,28 @@
+Rate limiting by IP does not limit your overall website traffic—instead, it protects your server from a single user (or bot) sending thousands of requests per second and crashing your app for everyone else.
+Your understanding is right: User A has their own IP, and User B has a different IP. Here is why checking one IP at a time still protects your whole system, plus how User IDs fit into the picture:
+
+1. Why Limiting One IP Protects Overall Traffic
+
+Imagine your /products server can handle 1,000 requests per minute in total:
+• Normal traffic: 100 real users visit your site, each making 5 requests per minute (500 total requests). Every user gets their own Redis key, no one hits the limit, and everyone enjoys a fast website.
+• Attack or Buggy Code: One hacker writes a bot (or a developer writes an infinite loop) that sends 2,000 requests in 10 seconds from a single IP.
+	• Without IP rate limiting: That single IP uses up 100% of your server's CPU and database, crashing the website for all 100 real users.
+	• With IP rate limiting: After the first 20 requests, Redis blocks only that bot's IP. The other 99 real users never notice a slowdown.
+
+2. What Happens When Multiple Users Share One IP? (The Catch)
+
+In real life, one IP does not always equal one person.
+• People sitting in the same office, college Wi-Fi, cafe, or mobile carrier network (CGNAT) often share the exact same public IP address.
+• How it affects traffic: If 50 students on the same college Wi-Fi open your /products page at the same time, Redis puts all 50 students into the same IP key. If your IP limit is too strict (e.g., 30 requests per minute), innocent students will get blocked even though each student only clicked once.
+
+3. Why and When User ID Is Used Instead of IP
+
+Because of shared Wi-Fi and mobile networks, production apps usually use both depending on whether the user is logged in:
+
+Scenario	Key Used in Redis	Why?
+Public Pages (Not logged in, like /login or /products)
+	rate-limit:products:<IP>	You don't know their User ID yet, so IP is the only way to stop bots and scrapers.
+Logged-In Actions (Dashboard, placing orders, posting comments)
+	rate-limit:orders:<USER_ID>	Every account gets its own fair limit, even if 50 coworkers share the same office Wi-Fi IP.
+
+In short: IP rate limiting acts like a security guard at the door stopping one person from flooding the building, while User ID rate limiting gives each logged-in customer their own fair quota inside.

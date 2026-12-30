@@ -2,6 +2,7 @@ import express from "express"
 import pg from "pg";
 import { createClient } from "redis";
 import { createCache } from "./cache.js";
+import { createRateLimiter } from "./rateLimiter.js";
 
 const app = express();
 const { Pool } = pg;
@@ -22,6 +23,8 @@ redis.on("error", (err) => {
 });
 
 const cache = createCache(redis);
+
+const rateLimiter = createRateLimiter(redis, 10, 60_000);
 
 async function startServer() {
     try {
@@ -51,7 +54,7 @@ async function startServer() {
     }
 }
 
-app.get("/products", async (req, res) => {
+app.get("/products", rateLimiter, async (req, res) => {
     try {
         const category = req.query.category || req.body?.category;
 
@@ -116,7 +119,7 @@ app.get("/products", async (req, res) => {
     }
 });
 
-app.get("/products/:id", async (req, res) => {
+app.get("/products/:id", rateLimiter, async (req, res) => {
     try {
         const uuid = req.params.id.toLowerCase();
 
@@ -183,7 +186,7 @@ app.get("/products/:id", async (req, res) => {
     }
 });
 
-app.put("/products/:id", async (req, res) => {
+app.put("/products/:id", rateLimiter, async (req, res) => {
     try {
         const uuid = req.params.id.toLowerCase();
 
