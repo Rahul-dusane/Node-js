@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+// Lua script for rateLimiting logic .
 const slidingWindowScript = `
     local key = KEYS[1]
 
