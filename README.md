@@ -8,7 +8,7 @@ Welcome to the **Node.js** master repository! This repo documents a step-by-step
 
 * **Runtime & Frameworks:** Node.js, Express.js, EJS, React, Vite, Tailwind CSS
 * **Databases & ORMs:** MongoDB (Mongoose), PostgreSQL (`pg`), MySQL, Drizzle ORM
-* **Caching & Queues:** Redis (Queues, Hashsets, Session Expiration)
+* **Caching, Rate Limiting & Queues:** Redis (Cache-Aside, Sorted Sets / Lua Sliding Window Rate Limiter, Queues, Hashsets, Session Expiration)
 * **Security & Auth:** JWT, Bcrypt, Role-Based Access Control (RBAC), Cookies & Sessions
 * **DevOps & Containers:** Docker, Docker Compose, Multi-Container Networking
 
@@ -47,7 +47,7 @@ Welcome to the **Node.js** master repository! This repo documents a step-by-step
 * **`FullStackPractice`** – Three-container full-stack CRUD app combining:
   * **`Frontend/`** – React 19, Vite, Tailwind CSS, Axios, and React Context API (`UserContext`).
   * **`Backend/`** – Express 5 + Mongoose REST API (`/create`, `/read`, `/update`, `/delete/:id`) wired to MongoDB over Docker networking.
-* **`NodeWithRedis1`** – Docker Compose stack (`postgres:16-alpine`, `redis:7-alpine`, `db-migrator`, and Express 5 `Backend/`) featuring automated product seeding (`migration.js`), Redis cache-aside reads (`/products`, `/products/:id`), and cache invalidation on `PUT /products/:id`.
+* **`NodeWithRedis1`** – Docker Compose stack (`postgres:16-alpine`, `redis:7-alpine`, `db-migrator`, and Express 5 `Backend/`) featuring automated product seeding (`migration.js`), Redis cache-aside reads (`/products`, `/products/:id`), cache invalidation (`PUT /products/:id`), fail-safe PostgreSQL fallback (`cache.js`), and an atomic Redis `ZSET` + Lua sliding window rate limiter (`rateLimiter.js`, `RATE_LIMITER_NOTES.md`).
 
 ### 📚 Notes & Assets
 * **`Node Notes`** – OneNote study notebooks covering Node.js concepts.
